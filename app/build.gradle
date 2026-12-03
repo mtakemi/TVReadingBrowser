@@ -1,0 +1,57 @@
+plugins {
+    id 'com.android.application'
+}
+
+// リリース署名の設定（signing/keystore.properties は git に含めない）
+def keystorePropsFile = rootProject.file('signing/keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
+android {
+    namespace 'com.simplewebbrowser.tv'
+    compileSdk 34
+
+    defaultConfig {
+        // Google Play 上の ID。一度公開したら変更不可（namespace / Java パッケージは内部用なので別のままでよい）
+        applicationId 'io.github.mtakemi.tvreadingbrowser'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '0.0.1'
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePropsFile.exists()) {
+                storeFile rootProject.file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            debuggable false
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    // 配布用の URL・パスを統一するため、APK のファイル名は常に app.apk にする
+    applicationVariants.all { variant ->
+        variant.outputs.all {
+            outputFileName = 'app.apk'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

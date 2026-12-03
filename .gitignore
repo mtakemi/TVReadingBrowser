@@ -1,0 +1,11 @@
+.gradle/
+build/
+app/build/
+local.properties
+# 署名鍵とパスワードは公開しない
+signing/
+*.jks
+*.keystore
+*.iml
+.idea/
+CLAUDE.md

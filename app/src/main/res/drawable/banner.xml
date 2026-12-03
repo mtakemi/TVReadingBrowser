@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google TV ホーム画面用バナー (320x180) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path android:fillColor="#FF1B2A3A" android:pathData="M0,0h320v180h-320z" />
+    <!-- 開いた本 -->
+    <path android:fillColor="#FFF5F0E6" android:pathData="M60,45 C90,35 130,38 158,52 L158,140 C130,126 90,123 60,133 Z" />
+    <path android:fillColor="#FFF5F0E6" android:pathData="M260,45 C230,35 190,38 162,52 L162,140 C190,126 230,123 260,133 Z" />
+    <path android:fillColor="#FFFFB300" android:pathData="M156,50h8v92h-8z" />
+    <!-- 行 -->
+    <path android:strokeColor="#FF8A8A8A" android:strokeWidth="3"
+        android:pathData="M75,62 L145,66 M75,78 L145,82 M75,94 L145,98 M75,110 L145,114 M175,66 L245,62 M175,82 L245,78 M175,98 L245,94 M175,114 L245,110" />
+</vector>

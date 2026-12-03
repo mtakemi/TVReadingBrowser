@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- トースト -->
+    <string name="toast_blocked">Amazon 以外のページは開けません：%1$s</string>
+    <string name="toast_pointer_mode">ポインターモード：OK でクリック／OK 2回でページ送り／長押しでメニュー</string>
+    <string name="toast_page_mode">ページ送りモード：←→ でページ送り／↑↓ で %1$d ページジャンプ</string>
+    <string name="toast_exit">もう一度「戻る」で終了</string>
+    <string name="toast_jump_forward">%1$d ページ進む</string>
+    <string name="toast_jump_back">%1$d ページ戻る</string>
+
+    <!-- メニュー -->
+    <string name="menu_title">メニュー</string>
+    <string name="menu_to_page_mode">ページ送りモードに切り替え</string>
+    <string name="menu_to_pointer_mode">ポインターモードに切り替え</string>
+    <string name="menu_library">ライブラリを開く</string>
+    <string name="menu_reload">再読み込み</string>
+    <string name="menu_settings">設定</string>
+    <string name="menu_exit">アプリを終了</string>
+
+    <!-- 設定 -->
+    <string name="settings_title">設定</string>
+    <string name="setting_speed">カーソル移動速度：%1$s</string>
+    <string name="setting_speed_title">カーソル移動速度</string>
+    <string name="setting_jump">↑↓ のジャンプ量：%1$s</string>
+    <string name="setting_jump_title">↑↓ のジャンプ量</string>
+    <string name="setting_direction">本の向き：%1$s</string>
+    <string name="direction_rtl">右開き（← で次ページ）</string>
+    <string name="direction_ltr">左開き（→ で次ページ）</string>
+    <string name="setting_double_tap">OK 2回押しの判定時間：%1$s</string>
+    <string name="setting_double_tap_title">OK 2回押しの判定時間</string>
+    <string name="setting_language">言語：%1$s</string>
+    <string name="setting_language_title">言語</string>
+    <string name="lang_system">システムの設定に従う</string>
+    <string name="setting_region">Amazon の国：%1$s</string>
+    <string name="setting_region_title">Amazon の国</string>
+
+    <!-- 単位 -->
+    <string name="unit_pages">%1$d ページ</string>
+    <string name="unit_ms">%1$d ミリ秒</string>
+    <string name="unit_speed">%1$s 倍</string>
+    <string name="unit_speed_default">%1$s 倍（標準）</string>
+
+    <string name="button_close">閉じる</string>
+    <string name="button_back">戻る</string>
+</resources>

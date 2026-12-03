@@ -1,0 +1,13 @@
+services:
+  android:
+    build: .
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - gradle-cache:/root/.gradle
+      - adb-keys:/root/.android   # テレビ側の「常に許可」を維持するため ADB 鍵を保存
+    command: gradle --no-daemon assembleRelease bundleRelease
+
+volumes:
+  gradle-cache:
+  adb-keys:
