@@ -45,7 +45,7 @@ TV Reading Browser（以下「本アプリ」）は、Google TV / Android TV で
 - Amazon.co.jp プライバシー規約: https://www.amazon.co.jp/privacy
 - 利用する国の Amazon のプライバシー規約もあわせてご確認ください。
 
-本アプリは安全のため、https の Amazon のドメイン以外のページには移動しません。また、サードパーティ Cookie は無効にしています。
+本アプリは安全のため、Kindle Cloud Reader と Amazon のログイン関連のページ（https）以外には移動しません。また、サードパーティ Cookie は無効にしています。
 
 ### 4. 権限
 
@@ -114,7 +114,7 @@ Amazon handles this information under its own privacy notice.
 - Amazon.com Privacy Notice: https://www.amazon.com/privacy
 - Please also check the privacy notice of the Amazon store for your country.
 
-For security, the App does not navigate to pages outside Amazon's https domains, and third-party cookies are disabled.
+For security, the App only navigates to Kindle Cloud Reader and Amazon's sign-in pages (https), and third-party cookies are disabled.
 
 ### 4. Permissions
 

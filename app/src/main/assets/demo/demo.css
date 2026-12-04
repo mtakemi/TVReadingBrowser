@@ -1,0 +1,104 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: sans-serif;
+}
+:lang(ja) body {
+  /* 縦書きに対応した日本語フォントを優先する */
+  font-family: "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
+}
+body {
+  background: #1b2a3a;
+  color: #f5f0e6;
+}
+a { color: inherit; }
+
+/* ---- ライブラリ ---- */
+body.lib { padding: 24px 40px 48px; }
+body.lib header h1 { margin: 0 0 8px; font-size: 32px; }
+body.lib header p { margin: 0 0 24px; font-size: 18px; line-height: 1.6; color: #d8d2c6; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 2 / 3;
+  padding: 16px;
+  border-radius: 8px;
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .4);
+  transition: transform .15s;
+}
+.card:hover { transform: scale(1.04); outline: 3px solid #ffd54f; }
+.card .num { font-size: 56px; font-weight: bold; opacity: .5; }
+.card .title { font-size: 20px; font-weight: bold; line-height: 1.4; }
+.card .dir { font-size: 14px; opacity: .8; }
+.help { margin-top: 40px; font-size: 18px; line-height: 1.7; }
+.help h2 { font-size: 24px; }
+
+/* ---- 本 ---- */
+body.book {
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #f5f0e6;
+  color: #222;
+}
+body.book header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 56px;
+  padding: 0 24px;
+  background: #1b2a3a;
+  color: #f5f0e6;
+}
+body.book header a {
+  padding: 8px 16px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .15);
+  text-decoration: none;
+}
+body.book header a:hover { background: rgba(255, 255, 255, .3); }
+body.book header h1 { margin: 0; font-size: 20px; flex: 1; }
+body.book header .hint { font-size: 16px; opacity: .8; }
+.reader { flex: 1; min-height: 0; position: relative; display: flex; }
+.side {
+  width: 20%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  color: rgba(0, 0, 0, .15);
+}
+.side:hover { background: rgba(0, 0, 0, .05); color: rgba(0, 0, 0, .4); }
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 24px;
+  min-height: 0;
+  overflow: hidden;
+}
+.content .page { font-size: 96px; font-weight: bold; color: #b0a898; }
+.content .text { max-width: 720px; font-size: 20px; line-height: 1.7; }
+/* 右開きの本は日本語なら縦書き（ページ番号は右、本文は左に並べる） */
+body.rtl .content:lang(ja) { flex-direction: row-reverse; gap: 48px; }
+body.rtl .content .text:lang(ja) {
+  writing-mode: vertical-rl;
+  /* ヘッダー・フッター・余白を除いた高さに収める（% 指定だと効かず本文がはみ出す） */
+  max-height: calc(100vh - 220px);
+  max-width: none;
+}
+body.book footer { padding: 8px 24px 12px; background: #e8e1d3; font-size: 16px; }
+.progress { height: 6px; background: #cfc6b4; border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
+.progress div { height: 100%; background: #1b2a3a; }

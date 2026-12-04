@@ -20,12 +20,17 @@ import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.regex.Pattern;
 
 /**
  * Kindle Cloud Reader を全画面で表示し、Google TV リモコンで操作するだけのブラウザ。
@@ -45,6 +50,9 @@ import android.widget.Toast;
  *   戻る      : ライブラリ以外ではライブラリへ、ライブラリでは 2 回押しで終了
  *
  * 閲覧画面を開くとページ送りモード、ライブラリ等ではポインターモードに自動で切り替わる。
+ *
+ * メニューの「デモ」で、アプリ内蔵のサンプル（ライブラリと本）を開き、
+ * Amazon にログインせずにリモコン操作を試せる（Google Play の審査用にも使う）。
  */
 public class MainActivity extends Activity {
     /**
@@ -65,6 +73,13 @@ public class MainActivity extends Activity {
             {"amazon.com.br", "BR"},
             {"amazon.com.mx", "MX"},
     };
+    /**
+     * デモページの配信元。Android がアプリ内コンテンツ配信用に予約しているドメインで、
+     * ネットワークには出ず shouldInterceptRequest でアセット（assets/demo/）を返す。
+     */
+    private static final String DEMO_HOST = "appassets.androidplatform.net";
+    private static final String DEMO_PATH = "/demo/";
+    private static final Pattern DEMO_FILE = Pattern.compile("[a-z0-9_-]+\\.(html|css|js)");
     private static final String DESKTOP_UA =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                     + "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -100,6 +115,7 @@ public class MainActivity extends Activity {
     private Toast toast;
     private long lastToggleAt;
     private boolean clickPending;
+    private boolean signinHintShown;
 
     private final Runnable pendingClick = () -> {
         clickPending = false;
@@ -139,7 +155,9 @@ public class MainActivity extends Activity {
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
             String start = prefs.getString(PREF_LAST_URL, homeUrl());
             Uri su = Uri.parse(start);
-            if (!"https".equals(su.getScheme()) || !isAllowedHost(su.getHost())) start = homeUrl();
+            if (!"https".equals(su.getScheme()) || !isReadAmazon(su) || !isAllowedHost(su.getHost())) {
+                start = homeUrl();
+            }
             web.loadUrl(start);
         }
         web.requestFocus();
@@ -170,15 +188,17 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                // アドレスバーが無く移動先を確認できないため、
-                // フィッシング対策として https の Amazon ドメイン以外には移動しない
-                if ("https".equals(uri.getScheme()) && isAllowedHost(uri.getHost())) {
-                    return false;
-                }
+                if (isAllowedNavigation(uri)) return false;
                 if (request.isForMainFrame()) {
                     showToast(s(R.string.toast_blocked, uri.getHost()));
                 }
                 return true;
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                return isDemoUri(uri) ? demoResponse(uri) : null;
             }
 
             @Override
@@ -222,6 +242,76 @@ public class MainActivity extends Activity {
         }
         for (String d : EXTRA_ALLOWED_DOMAINS) {
             if (h.equals(d) || h.endsWith("." + d)) return true;
+        }
+        return false;
+    }
+
+    // ---- デモ ----
+
+    private static boolean isDemoUri(Uri u) {
+        return "https".equals(u.getScheme()) && DEMO_HOST.equalsIgnoreCase(u.getHost());
+    }
+
+    private static boolean isDemoUrl(String url) {
+        return url != null && isDemoUri(Uri.parse(url));
+    }
+
+    /** デモの本の画面か */
+    private static boolean isDemoReaderUrl(String url) {
+        return isDemoUrl(url) && lowerPath(Uri.parse(url)).endsWith("/book.html");
+    }
+
+    /**
+     * デモのライブラリ。アプリの言語設定（既定はシステムの言語）に合わせて日本語／英語で表示する
+     * （審査担当者の端末は通常英語なので英語で表示される）。
+     */
+    private String demoUrl() {
+        String lang = lr.getConfiguration().getLocales().get(0).getLanguage();
+        return "https://" + DEMO_HOST + DEMO_PATH + "index.html?lang=" + ("ja".equals(lang) ? "ja" : "en");
+    }
+
+    /** assets/demo/ のファイルを返す。それ以外（パスの細工を含む）は 404 */
+    private WebResourceResponse demoResponse(Uri u) {
+        String path = u.getPath();
+        String name = path != null && path.startsWith(DEMO_PATH) ? path.substring(DEMO_PATH.length()) : "";
+        if (name.isEmpty()) name = "index.html";
+        if (DEMO_FILE.matcher(name).matches()) {
+            try {
+                return new WebResourceResponse(demoMime(name), "utf-8", getAssets().open("demo/" + name));
+            } catch (IOException ignored) {
+                // 404 へ
+            }
+        }
+        return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found",
+                new HashMap<>(), new ByteArrayInputStream(new byte[0]));
+    }
+
+    private static String demoMime(String name) {
+        if (name.endsWith(".css")) return "text/css";
+        if (name.endsWith(".js")) return "text/javascript";
+        return "text/html";
+    }
+
+    /**
+     * read.amazon.* 以外の Amazon ドメインで移動を許すパス（ログイン・2 段階認証・確認画面など）。
+     * ストアや商品ページには移動させない（アプリ内でデジタル商品を購入できないようにするため）。
+     */
+    private static final String[] AUTH_PATH_PREFIXES = {"/ap/", "/ax/", "/errors/validatecaptcha"};
+
+    /**
+     * 移動してよいページか。
+     * - アドレスバーが無く移動先を確認できないため、フィッシング対策として https の Amazon ドメインのみ
+     * - その中でも Kindle Cloud Reader（read.amazon.*）と、ログイン関連のページのみ
+     * - アプリ内蔵のデモ
+     */
+    private static boolean isAllowedNavigation(Uri u) {
+        if (!"https".equals(u.getScheme())) return false;
+        if (isDemoUri(u)) return true;
+        if (!isAllowedHost(u.getHost())) return false;
+        if (isReadAmazon(u)) return true;
+        String path = lowerPath(u);
+        for (String p : AUTH_PATH_PREFIXES) {
+            if (path.startsWith(p)) return true;
         }
         return false;
     }
@@ -274,6 +364,7 @@ public class MainActivity extends Activity {
      */
     private static boolean isReaderUrl(String url) {
         if (url == null) return false;
+        if (isDemoUrl(url)) return isDemoReaderUrl(url);
         Uri u = Uri.parse(url);
         if (!isReadAmazon(u)) return false;
         if (url.toLowerCase(java.util.Locale.ROOT).contains("asin")) return true;
@@ -295,6 +386,12 @@ public class MainActivity extends Activity {
             lastWasReader = reader;
             // 閲覧画面ならページ送りモード、それ以外（ライブラリ等）ならポインターモードに自動切替
             setPointerMode(!reader, true);
+        }
+        // ログイン画面では、ログイン不要のデモがあることを一度だけ知らせる
+        if (!signinHintShown && isAllowedHost(Uri.parse(url).getHost())
+                && lowerPath(Uri.parse(url)).contains("signin")) {
+            signinHintShown = true;
+            showLongToast(s(R.string.toast_demo_hint));
         }
     }
 
@@ -427,6 +524,11 @@ public class MainActivity extends Activity {
     private void onBack() {
         cancelJump();
         String url = web.getUrl();
+        if (isDemoUrl(url)) {
+            // デモ：本 → デモのライブラリ → Amazon のライブラリ
+            web.loadUrl(isDemoReaderUrl(url) ? demoUrl() : homeUrl());
+            return;
+        }
         if (!isLibraryUrl(url)) {
             if (url != null && !isReadAmazon(Uri.parse(url)) && web.canGoBack()) {
                 web.goBack();
@@ -551,6 +653,7 @@ public class MainActivity extends Activity {
         String[] items = {
                 s(pointerMode ? R.string.menu_to_page_mode : R.string.menu_to_pointer_mode),
                 s(R.string.menu_library),
+                s(R.string.menu_demo),
                 s(R.string.menu_reload),
                 s(R.string.menu_settings),
                 s(R.string.menu_exit),
@@ -561,9 +664,10 @@ public class MainActivity extends Activity {
                     switch (which) {
                         case 0: setPointerMode(!pointerMode, true); break;
                         case 1: web.loadUrl(homeUrl()); break;
-                        case 2: web.reload(); break;
-                        case 3: showSettings(); break;
-                        case 4: finish(); break;
+                        case 2: web.loadUrl(demoUrl()); break;
+                        case 3: web.reload(); break;
+                        case 4: showSettings(); break;
+                        case 5: finish(); break;
                     }
                 })
                 .setOnDismissListener(dialog -> web.requestFocus())
@@ -708,8 +812,16 @@ public class MainActivity extends Activity {
     }
 
     private void showToast(String msg) {
+        showToast(msg, Toast.LENGTH_SHORT);
+    }
+
+    private void showLongToast(String msg) {
+        showToast(msg, Toast.LENGTH_LONG);
+    }
+
+    private void showToast(String msg, int duration) {
         if (toast != null) toast.cancel();
-        toast = Toast.makeText(this, msg, Toast.LENGTH_SHORT);
+        toast = Toast.makeText(this, msg, duration);
         toast.show();
     }
 

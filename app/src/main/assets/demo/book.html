@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample Book</title>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body class="book">
+<header>
+  <a id="back" href="index.html"></a>
+  <h1 id="title"></h1>
+  <span class="hint" id="hint"></span>
+</header>
+<div class="reader">
+  <div class="side" id="left">&#8249;</div>
+  <div class="content">
+    <div class="page" id="page"></div>
+    <div class="text" id="text"></div>
+  </div>
+  <div class="side" id="right">&#8250;</div>
+</div>
+<footer>
+  <div class="progress"><div id="bar"></div></div>
+  <span id="pagenum"></span>
+</footer>
+<script src="demo.js"></script>
+<script>renderBook();</script>
+</body>
+</html>

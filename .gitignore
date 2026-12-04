@@ -9,3 +9,6 @@ signing/
 *.iml
 .idea/
 CLAUDE.md
+
+# Google Play 掲載用の素材（リポジトリには含めない）
+store/
