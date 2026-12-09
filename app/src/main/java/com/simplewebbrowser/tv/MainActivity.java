@@ -17,6 +17,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -176,6 +177,10 @@ public class MainActivity extends Activity {
         ws.setMediaPlaybackRequiresUserGesture(false);
         ws.setAllowFileAccess(false);
         ws.setAllowContentAccess(false);
+        // 既定では、タッチ操作でない状態（TV）で WebView がフォーカスを得るたびに
+        // ページの最初の要素（「コンテンツにスキップ」リンク等）へフォーカスを移してしまい、
+        // クリックした入力欄からフォーカスが外れてキーボードが出なくなる
+        ws.setNeedInitialFocus(false);
 
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
@@ -617,6 +622,8 @@ public class MainActivity extends Activity {
     }
 
     private void clickAtCursor() {
+        // フォーカスはクリック前に（必要なときだけ）当てる。クリック後に当て直すと入力欄から外れる
+        if (!web.hasFocus()) web.requestFocus();
         float x = cursor.getCx(), y = cursor.getCy();
         long t = SystemClock.uptimeMillis();
         MotionEvent downEv = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0);
@@ -628,7 +635,25 @@ public class MainActivity extends Activity {
         web.dispatchTouchEvent(upEv);
         upEv.recycle();
         cursor.pulse();
-        web.requestFocus();
+        handler.postDelayed(this::showKeyboardIfEditing, 300);
+    }
+
+    /**
+     * クリックで入力欄が選ばれていれば画面キーボードを出す。
+     * 仮想カーソルのクリックは合成したタッチなので、ページによってはキーボードが自動で出ないため。
+     */
+    private void showKeyboardIfEditing() {
+        web.evaluateJavascript(
+                "(function(){var e=document.activeElement;if(!e)return false;"
+                        + "if(e.isContentEditable)return true;var t=(e.tagName||'').toLowerCase();"
+                        + "if(t==='textarea')return true;if(t!=='input')return false;"
+                        + "var ty=(e.type||'text').toLowerCase();"
+                        + "return ['text','search','email','password','tel','url','number'].indexOf(ty)>=0;})()",
+                result -> {
+                    if (!"true".equals(result)) return;
+                    InputMethodManager imm = getSystemService(InputMethodManager.class);
+                    if (imm != null) imm.showSoftInput(web, 0);
+                });
     }
 
     /** マウスホバーを送り、ホバーで出るツールバー等を表示させる */
