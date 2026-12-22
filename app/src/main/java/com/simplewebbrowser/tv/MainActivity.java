@@ -16,9 +16,9 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
+import android.webkit.WebBackForwardList;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -48,7 +48,7 @@ import java.util.regex.Pattern;
  *   OK        : クリック
  *   OK 2回    : ページ送りモードへ
  *   OK 長押し : メニュー
- *   戻る      : ライブラリ以外ではライブラリへ、ライブラリでは 2 回押しで終了
+ *   戻る      : ライブラリ以外ではライブラリへ、ライブラリとログイン画面では 2 回押しで終了
  *
  * 閲覧画面を開くとページ送りモード、ライブラリ等ではポインターモードに自動で切り替わる。
  *
@@ -136,7 +136,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         prefs = getSharedPreferences("settings", MODE_PRIVATE);
         applyLanguage();
 
@@ -522,9 +521,11 @@ public class MainActivity extends Activity {
 
     /**
      * ライブラリ：2 回押しで終了。
-     * 閲覧画面など read.amazon.* のライブラリ以外：常にライブラリを開き直す
+     * 本の閲覧画面など：常にライブラリを開き直す
      *   （履歴に頼らないので、起動直後に本から始まった場合も同じ動作）。
-     * ログイン画面など：履歴を戻る。戻れなければライブラリを開く。
+     * ログイン画面など：直前もログイン関連の画面ならそこへ戻る。それ以外は 2 回押しで終了。
+     *   未ログインでライブラリを開くとログイン画面に戻されるため、ライブラリを開き直すと
+     *   戻るキーでアプリを終了できなくなる（TV アプリの品質基準 TV-DB）。
      */
     private void onBack() {
         cancelJump();
@@ -534,13 +535,14 @@ public class MainActivity extends Activity {
             web.loadUrl(isDemoReaderUrl(url) ? demoUrl() : homeUrl());
             return;
         }
-        if (!isLibraryUrl(url)) {
-            if (url != null && !isReadAmazon(Uri.parse(url)) && web.canGoBack()) {
+        if (isSignedOutUrl(url)) {
+            if (previousIsAuthPage()) {
                 web.goBack();
-            } else {
-                web.loadUrl(homeUrl());
-                setPointerMode(true, true);
+                return;
             }
+        } else if (!isLibraryUrl(url)) {
+            web.loadUrl(homeUrl());
+            setPointerMode(true, true);
             return;
         }
         long now = SystemClock.uptimeMillis();
@@ -550,6 +552,26 @@ public class MainActivity extends Activity {
             lastBackAt = now;
             showToast(s(R.string.toast_exit));
         }
+    }
+
+    /** ログイン関連の画面や、未ログイン時の案内ページなど（ライブラリを開いても戻されてしまう画面）か */
+    private static boolean isSignedOutUrl(String url) {
+        if (url == null) return true;
+        Uri u = Uri.parse(url);
+        if (!isReadAmazon(u)) return true;
+        String path = lowerPath(u);
+        if (path.contains("landing") || path.contains("signin")) return true;
+        // 本の URL は https://read.amazon.co.jp/?asin=... の形のこともあるので除く
+        return (path.isEmpty() || path.equals("/")) && !isReaderUrl(url);
+    }
+
+    /** 履歴の 1 つ前がログイン関連の画面か（2 段階認証の画面からパスワード入力へ戻る場合など） */
+    private boolean previousIsAuthPage() {
+        WebBackForwardList history = web.copyBackForwardList();
+        int prev = history.getCurrentIndex() - 1;
+        if (prev < 0) return false;
+        Uri u = Uri.parse(history.getItemAtIndex(prev).getUrl());
+        return isAllowedHost(u.getHost()) && !isReadAmazon(u);
     }
 
     /** dir = +1 で進む、-1 で戻る */

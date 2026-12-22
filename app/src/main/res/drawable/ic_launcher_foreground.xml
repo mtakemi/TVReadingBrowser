@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- アダプティブ アイコンの前景。どの形に切り抜かれても欠けないよう、絵柄は中央の直径 66dp の円に収める -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.12"
+        android:scaleY="0.12"
+        android:translateX="23.28"
+        android:translateY="23.52">
+        <!-- テレビ -->
+        <path android:strokeColor="#FFF5F0E6" android:strokeWidth="20"
+            android:pathData="M84,88 H428 A28,28 0 0 1 456,116 V340 A28,28 0 0 1 428,368 H84 A28,28 0 0 1 56,340 V116 A28,28 0 0 1 84,88 Z" />
+        <path android:strokeColor="#FFF5F0E6" android:strokeWidth="20" android:strokeLineCap="round"
+            android:pathData="M256,368 V412 M190,420 H322" />
+        <!-- 開いた本 -->
+        <path android:fillColor="#FFF5F0E6" android:pathData="M108,150 C160,130 222,134 250,158 L250,322 C222,300 160,296 108,316 Z" />
+        <path android:fillColor="#FFF5F0E6" android:pathData="M404,150 C352,130 290,134 262,158 L262,322 C290,300 352,296 404,316 Z" />
+        <path android:fillColor="#FF4FC3F7" android:pathData="M249,154 H263 V326 H249 Z" />
+        <path android:strokeColor="#FF9AA4AE" android:strokeWidth="6" android:strokeLineCap="round"
+            android:pathData="M126,186 L232,192 M126,214 L232,220 M126,242 L232,248 M126,270 L232,276 M280,192 L386,186 M280,220 L386,214 M280,248 L386,242 M280,276 L386,270" />
+    </group>
+</vector>
